@@ -19,7 +19,7 @@ locals {
     nsg2    = "${local.prefix}-nsg-app"
     lb      = "${local.prefix}-lb-ccgc5502"
     law     = "${local.prefix}-law-ccgc5502"
-    vault   = "${local.prefix}-rv-ccgc5502"
+    vault   = "rv-ccgc5502-${local.prefix}"
     storage = "${local.prefix}ccgc5502sa"
     psql    = "${local.prefix}-psql-ccgc5502"
   }
@@ -128,4 +128,67 @@ module "windows" {
   admin_password = local.windows.password
   os_disk        = local.windows.os_disk
   image          = local.windows.image
+}
+
+locals {
+  lb = {
+    dns_label = "${local.humber_id}-lb"
+  }
+
+  db = {
+    admin      = "pgadmin"
+    db_name    = "appdb"
+    version    = "16"
+    sku        = "B_Standard_B1ms"
+    storage_mb = 32768
+  }
+}
+
+module "loadbalancer" {
+  source    = "./modules/loadbalancer"
+  rg_name   = module.rg.name
+  location  = local.location
+  tags      = local.tags
+  name      = local.names.lb
+  dns_label = local.lb.dns_label
+  nic_ids   = module.linux.nic_ids
+}
+
+module "storage" {
+  source   = "./modules/storage"
+  rg_name  = module.rg.name
+  location = local.location
+  tags     = local.tags
+  name     = local.names.storage
+}
+
+module "monitoring" {
+  source   = "./modules/monitoring"
+  rg_name  = module.rg.name
+  location = local.location
+  tags     = local.tags
+  law_name = local.names.law
+  lb_id    = module.loadbalancer.lb_id
+}
+
+module "backup" {
+  source     = "./modules/backup"
+  rg_name    = module.rg.name
+  location   = local.location
+  tags       = local.tags
+  vault_name = local.names.vault
+  vm_id      = module.windows.vm_id
+}
+
+module "database" {
+  source     = "./modules/database"
+  rg_name    = module.rg.name
+  location   = local.location
+  tags       = local.tags
+  name       = local.names.psql
+  admin      = local.db.admin
+  db_name    = local.db.db_name
+  pg_version = local.db.version
+  sku        = local.db.sku
+  storage_mb = local.db.storage_mb
 }
