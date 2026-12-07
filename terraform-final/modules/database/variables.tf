@@ -1,0 +1,9 @@
+variable "rg_name" { type = string }
+variable "location" { type = string }
+variable "tags" { type = map(string) }
+variable "name" { type = string }
+variable "admin" { type = string }
+variable "db_name" { type = string }
+variable "pg_version" { type = string }
+variable "sku" { type = string }
+variable "storage_mb" { type = number }
