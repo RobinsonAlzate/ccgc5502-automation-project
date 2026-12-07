@@ -1,0 +1,55 @@
+---
+- name: Refresh the package cache (Debian family)
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_os_family == "Debian"
+  register: apt_refresh
+  until: apt_refresh is succeeded
+  retries: 10
+  delay: 15
+
+- name: Install Apache
+  ansible.builtin.package:
+    name: "{{ web_package }}"
+    state: present
+  register: web_pkg
+  until: web_pkg is succeeded
+  retries: 10
+  delay: 15
+
+- name: Make sure the build folder exists on the automation server
+  ansible.builtin.file:
+    path: "{{ web_build_dir }}"
+    state: directory
+    mode: "0755"
+  delegate_to: localhost
+  become: false
+  run_once: true
+
+- name: Build vm1.html, vm2.html and vm3.html on the automation server
+  ansible.builtin.copy:
+    content: "<h1>{{ item }}</h1>\n"
+    dest: "{{ web_build_dir }}/vm{{ ansible_loop.index }}.html"
+    mode: "0644"
+  loop: "{{ groups['linux'] }}"
+  loop_control:
+    extended: true
+    label: "{{ item }}"
+  delegate_to: localhost
+  become: false
+  run_once: true
+
+- name: Publish this node's page as index.html with read-only permissions
+  ansible.builtin.copy:
+    src: "{{ web_build_dir }}/vm{{ groups['linux'].index(inventory_hostname) + 1 }}.html"
+    dest: "{{ web_docroot }}/index.html"
+    owner: root
+    group: root
+    mode: "{{ web_file_mode }}"
+  notify: Start Apache
+
+- name: Enable Apache at boot
+  ansible.builtin.service:
+    name: "{{ web_service }}"
+    enabled: true

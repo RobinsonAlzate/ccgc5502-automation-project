@@ -1,0 +1,7 @@
+[linux]
+n10028935-c-vm1.canadacentral.cloudapp.azure.com
+n10028935-c-vm2.canadacentral.cloudapp.azure.com
+n10028935-c-vm3.canadacentral.cloudapp.azure.com
+
+[os:children]
+linux

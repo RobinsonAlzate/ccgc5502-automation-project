@@ -1,0 +1,12 @@
+---
+datadisk_device: ""
+datadisk_size_bytes: 10737418240
+datadisk_label: gpt
+datadisk_packages:
+  - parted
+  - xfsprogs
+  - e2fsprogs
+datadisk_mount_opts: defaults,nofail
+datadisk_partitions:
+  - { number: 1, start: "0%",   end: "4GiB", fstype: xfs,  mount: /xfs }
+  - { number: 2, start: "4GiB", end: "9GiB", fstype: ext4, mount: /ext4 }

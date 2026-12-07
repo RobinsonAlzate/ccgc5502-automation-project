@@ -1,0 +1,9 @@
+---
+- name: Configure all Linux nodes (n10028935)
+  hosts: linux
+  become: true
+  roles:
+    - { role: profile-n10028935,   tags: profile }
+    - { role: user-n10028935,      tags: user }
+    - { role: datadisk-n10028935,  tags: datadisk }
+    - { role: webserver-n10028935, tags: webserver }

@@ -1,0 +1,13 @@
+---
+user_main_group: cloudadmins
+user_admin_group: wheel
+user_names:
+  - user100
+  - user200
+  - user300
+user_shell: /bin/bash
+user_key_type: rsa
+user_key_bits: 4096
+user_fetch_user: user100
+user_fetch_host_index: 0
+user_fetch_dest: "{{ playbook_dir }}/keys"

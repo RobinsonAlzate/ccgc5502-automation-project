@@ -1,0 +1,63 @@
+---
+- name: Ensure the required groups exist
+  ansible.builtin.group:
+    name: "{{ item }}"
+    state: present
+  loop:
+    - "{{ user_main_group }}"
+    - "{{ user_admin_group }}"
+
+- name: Give the admin group sudo rights
+  ansible.builtin.copy:
+    dest: "/etc/sudoers.d/90-{{ user_admin_group }}"
+    content: "%{{ user_admin_group }} ALL=(ALL) NOPASSWD:ALL\n"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "/usr/sbin/visudo -cf %s"
+
+- name: Create users in both groups with passphrase-less SSH keys
+  ansible.builtin.user:
+    name: "{{ item }}"
+    shell: "{{ user_shell }}"
+    groups:
+      - "{{ user_main_group }}"
+      - "{{ user_admin_group }}"
+    append: true
+    password: "*"
+    generate_ssh_key: true
+    ssh_key_type: "{{ user_key_type }}"
+    ssh_key_bits: "{{ user_key_bits }}"
+    ssh_key_file: .ssh/id_rsa
+    state: present
+  loop: "{{ user_names }}"
+
+- name: Read each user public key
+  ansible.builtin.slurp:
+    src: "/home/{{ item }}/.ssh/id_rsa.pub"
+  loop: "{{ user_names }}"
+  register: user_pubkeys
+
+- name: Authorize each user own key for passwordless login
+  ansible.posix.authorized_key:
+    user: "{{ item.item }}"
+    key: "{{ item.content | b64decode }}"
+    state: present
+  loop: "{{ user_pubkeys.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Download the private key of the fetch user from VM1
+  ansible.builtin.fetch:
+    src: "/home/{{ user_fetch_user }}/.ssh/id_rsa"
+    dest: "{{ user_fetch_dest }}/{{ user_fetch_user }}_id_rsa"
+    flat: true
+  when: inventory_hostname == groups['linux'][user_fetch_host_index]
+
+- name: Restrict the downloaded key to its owner
+  ansible.builtin.file:
+    path: "{{ user_fetch_dest }}/{{ user_fetch_user }}_id_rsa"
+    mode: "0600"
+  delegate_to: localhost
+  become: false
+  when: inventory_hostname == groups['linux'][user_fetch_host_index]

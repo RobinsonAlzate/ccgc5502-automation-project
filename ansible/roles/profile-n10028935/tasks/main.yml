@@ -1,0 +1,15 @@
+---
+- name: Append the comment line to the system profile
+  ansible.builtin.lineinfile:
+    path: "{{ profile_file }}"
+    line: "#Test block added by Ansible......{{ profile_username }}"
+    insertafter: EOF
+    state: present
+
+- name: Append the TMOUT export to the system profile
+  ansible.builtin.lineinfile:
+    path: "{{ profile_file }}"
+    regexp: '^export TMOUT='
+    line: "export TMOUT={{ profile_tmout }}"
+    insertafter: EOF
+    state: present

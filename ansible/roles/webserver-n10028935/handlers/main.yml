@@ -1,0 +1,5 @@
+---
+- name: Start Apache
+  ansible.builtin.service:
+    name: "{{ web_service }}"
+    state: started
