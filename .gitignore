@@ -7,3 +7,5 @@ ansible/keys/
 ansible/web/
 *.retry
 *.log
+tfplan
+*.tfplan
